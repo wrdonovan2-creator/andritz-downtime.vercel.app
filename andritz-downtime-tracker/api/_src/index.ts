@@ -52,8 +52,12 @@ async function registerRoutesAsync(app: Express) {
   // exists in this deployment), so a minimal stub is enough.
   await registerRoutes({ on: () => {} } as any, app);
 }
-
-export default async function handler(req: any, res: any) {
+// Vercel's @vercel/node runtime expects the handler as the CJS module.exports
+// (a bare function), not { default: handler }. esbuild's default CJS output
+// wraps ESM `export default` as `exports.default = ...`, which Vercel does not
+// recognize — hence /api/* returns 404. Cast to any to satisfy TS.
+(module as any).exports = async function handler(req: any, res: any) {
   await ensureReady();
   return app(req, res);
-}
+};
+
